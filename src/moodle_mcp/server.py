@@ -5,14 +5,17 @@ import json
 from typing import Any, Callable
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
 
-from . import core, setup_page
+from . import core, setup_page, workshop
 from .client import MoodleError
 
 INSTRUCTIONS = """UPM Moodle tools. Start with moodle_status: it says the next step in plain words.
 Not logged in -> moodle_login (opens a browser window; the owner logs in; the token is caught by itself).
 Setup not done -> moodle_setup_questions, ask the owner with AskUserQuestion, then moodle_setup_apply
-(or moodle_open_setup_page for the owner's own page). Never ask the owner to type commands."""
+(or moodle_open_setup_page for the owner's own page). Never ask the owner to type commands.
+For a Workshop PDF, check workshop_submission_status first. Get the owner's approval for the exact
+Workshop, PDF, title and any submission text before calling submit_workshop_pdf."""
 
 mcp = MCPServer("moodle", instructions=INSTRUCTIONS)
 
@@ -87,6 +90,21 @@ def download(course: str = "all", only_new: bool = True) -> str:
 def list_assignments(course: str = "all", due_after: str = "today") -> str:
     """Assignments with due dates. course: id, name part or 'all'. due_after: 'today', 'all' or YYYY-MM-DD."""
     return _safe(core.list_assignments, course, due_after)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
+def workshop_submission_status(course_id: int, cmid: int) -> str:
+    """Check Workshop readiness and your existing submission. cmid is the activity id in view.php?id=.
+    This read-only check takes no file and makes no submission."""
+    return _safe(workshop.submission_status, course_id, cmid)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True))
+def submit_workshop_pdf(course_id: int, cmid: int, pdf_path: str, title: str, confirm: bool, content: str = "") -> str:
+    """Create a new Workshop submission with one PDF. cmid is the activity id in view.php?id=.
+    Give an absolute local pdf_path. Supply plain text in content if the Workshop requires it.
+    Set confirm=true only after the owner approves this exact submission."""
+    return _safe(workshop.submit_pdf, course_id, cmid, pdf_path, title, confirm, content)
 
 
 def main() -> None:

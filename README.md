@@ -17,8 +17,20 @@ with due dates. The owner never types a command: Claude starts the login and ask
 | `get_course_contents(course)` | Sections, activities, files and links of one course. |
 | `download(course="all", only_new=True)` | Files to `Master\<subject folder>\Moodle\`. |
 | `list_assignments(course="all", due_after="today")` | Assignments with due dates. |
+| `workshop_submission_status(course_id, cmid)` | Read-only check of Workshop access, submission settings, and your existing submission. |
+| `submit_workshop_pdf(course_id, cmid, pdf_path, title, confirm, content="")` | Create one new Workshop submission with a PDF. Returns the submission ID and whether Moodle lists the attachment. |
 
 `course` is a course id or part of the course or subject name (accents and case do not matter).
+
+For Workshop tools, `course_id` and `cmid` are integers. Use the activity ID from `get_course_contents`
+or the `id` in the Workshop's `view.php?id=...` URL for `cmid`. Check status first. `ready` describes
+the Workshop and the signed-in user. `text_required` tells you if you must supply plain text in `content`.
+Workshops that require example reviews before submission stay blocked. Moodle's access check can create
+review allocations for them.
+
+Use an absolute local path for `pdf_path`. Set `confirm=true` only after the owner approves the exact
+Workshop, PDF, title, and any text. If the add result is uncertain, check the submission status before
+retrying. A failed add can leave the uploaded PDF in Moodle's draft area.
 
 ## How the login works
 

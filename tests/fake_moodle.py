@@ -6,9 +6,13 @@ import hashlib
 import json
 import threading
 import urllib.parse
+from email import policy
+from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKEN = "fake-token-123"
+WORKSHOP_FUNCTIONS = ("mod_workshop_get_workshops_by_courses", "mod_workshop_get_workshop_access_information",
+                      "mod_workshop_get_submissions", "mod_workshop_add_submission")
 
 COURSES = [
     {"id": 2702, "fullname": "05AZ. MII - Sistemas Integrados de Fabricación", "shortname": "SIF"},
@@ -33,6 +37,13 @@ class FakeMoodle:
         self.extra_file = False
         self.lose_return = False  # SSO that lands on /my/ the first time
         self.launch_visits = 0
+        self.workshop = {"id": 42, "course": 2702, "coursemodule": 61, "name": "Test Workshop", "phase": 20,
+                         "useexamples": False, "examplesmode": 0, "submissiontypefile": 2, "submissiontypetext": 1,
+                         "nattachments": 1, "maxbytes": 1_000_000, "submissionfiletypes": ".pdf", "submissionend": 0}
+        self.workshop_submission = None
+        self.uploadfiles = True
+        self.drafts = {}
+        self.upload_response = None
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -74,8 +85,9 @@ class FakeMoodle:
             return {"exception": "moodle_exception", "errorcode": "invalidtoken", "message": "Invalid token"}
         if fn == "core_webservice_get_site_info":
             return {"userid": 7, "fullname": "Test Student", "sitename": "Fake Moodle", "downloadfiles": 1,
+                    "uploadfiles": self.uploadfiles,
                     "functions": [{"name": n} for n in ("core_enrol_get_users_courses", "core_course_get_contents",
-                                                         "mod_assign_get_assignments")]}
+                                                         "mod_assign_get_assignments", *WORKSHOP_FUNCTIONS)]}
         if fn == "core_enrol_get_users_courses":
             return COURSES
         if fn == "core_course_get_contents":
@@ -92,7 +104,44 @@ class FakeMoodle:
                      "allowsubmissionsfromdate": 0, "introattachments": []},
                 ]})
             return {"courses": out, "warnings": []}
+        if fn == "mod_workshop_get_workshops_by_courses":
+            workshops = [self.workshop] if int(params["courseids[0]"]) == self.workshop["course"] else []
+            return {"workshops": workshops, "warnings": []}
+        if fn in WORKSHOP_FUNCTIONS:
+            assert params["workshopid"] == str(self.workshop["id"])
+            if fn == "mod_workshop_get_workshop_access_information":
+                return {"cansubmit": True, "creatingsubmissionallowed": self.workshop["phase"] == 20,
+                        "examplesassessedbeforesubmission": True, "warnings": []}
+            if fn == "mod_workshop_get_submissions":
+                assert params["userid"] == "7"
+                rows = [self.workshop_submission] if self.workshop_submission else []
+                return {"submissions": rows, "totalcount": len(rows), "totalfilesize": 0, "warnings": []}
+            draft = self.drafts.get(int(params["attachmentsid"]))
+            if self.workshop["phase"] != 20 or self.workshop_submission or draft is None:
+                return {"status": False, "warnings": [{"warningcode": "fielderror"}]}
+            assert params["inlineattachmentsid"] == "0" and params["contentformat"] == "2"
+            filename, content = draft
+            self.workshop_submission = {"id": 91, "authorid": 7, "title": params["title"],
+                                        "content": params.get("content", ""),
+                                        "attachmentfiles": [{"filename": filename, "filesize": len(content)}]}
+            return {"status": True, "submissionid": 91, "warnings": []}
         return {"exception": "webservice_access_exception", "errorcode": "accessexception", "message": "no"}
+
+    def upload(self, content_type: str, body: bytes) -> object:
+        self.calls.append("/webservice/upload.php")
+        header = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("ascii")
+        message = BytesParser(policy=policy.default).parsebytes(header + body)
+        parts = {p.get_param("name", header="Content-Disposition"): p for p in message.iter_parts()}
+        fields = {name: part.get_payload(decode=True) for name, part in parts.items() if not part.get_filename()}
+        assert fields == {"token": TOKEN.encode(), "itemid": b"0", "filearea": b"draft", "filepath": b"/"}
+        part = parts["file_1"]
+        assert part.get_content_type() == "application/pdf"
+        if self.upload_response is not None:
+            return self.upload_response
+        draft_id = 100 + len(self.drafts)
+        filename = part.get_filename()
+        self.drafts[draft_id] = (filename, part.get_payload(decode=True))
+        return [{"component": "user", "filearea": "draft", "filepath": "/", "itemid": draft_id, "filename": filename}]
 
     def _handler(self):
         fake = self
@@ -112,8 +161,11 @@ class FakeMoodle:
 
             def do_POST(self):
                 n = int(self.headers.get("Content-Length") or 0)
-                params = dict(urllib.parse.parse_qsl(self.rfile.read(n).decode()))
+                body = self.rfile.read(n)
+                if self.path == "/webservice/upload.php":
+                    return self._send(200, json.dumps(fake.upload(self.headers["Content-Type"], body)).encode())
                 if self.path.startswith("/webservice/rest/server.php"):
+                    params = dict(urllib.parse.parse_qsl(body.decode()))
                     return self._send(200, json.dumps(fake.ws(params.get("wsfunction", ""), params)).encode())
                 self._send(404, b"{}")
 

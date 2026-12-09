@@ -5,7 +5,10 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any
+from http.client import HTTPException
+from itertools import chain
+from typing import Any, BinaryIO
+from uuid import uuid4
 
 
 class MoodleError(Exception):
@@ -62,22 +65,58 @@ class MoodleClient:
             _flatten(k, v, fields)
         data = urllib.parse.urlencode(fields).encode()
         url = f"{self.base_url}/webservice/rest/server.php"
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, data=data), timeout=self.timeout) as r:
-                body = r.read().decode("utf-8")
-        except urllib.error.HTTPError as e:
-            raise MoodleError(f"Moodle answered HTTP {e.code}.", "try again later; Moodle may be down.") from None
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
-            raise MoodleError(f"Cannot reach Moodle ({getattr(e, 'reason', e)}).",
-                              "check the internet connection, then try again.") from None
-        try:
-            result = json.loads(body)
-        except json.JSONDecodeError:
-            raise MoodleError("Moodle sent a page that is not data (maybe maintenance).",
-                              "try again in a few minutes.") from None
+        result = self._post_json(urllib.request.Request(url, data=data))
         if isinstance(result, dict) and "exception" in result:
             raise plain_error(result.get("errorcode", ""), result.get("message", ""))
         return result
+
+    def _post_json(self, request: urllib.request.Request) -> Any:
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as r:
+                body = r.read()
+        except urllib.error.HTTPError as e:
+            raise MoodleError(f"Moodle answered HTTP {e.code}.", "try again later; Moodle may be down.") from None
+        except (urllib.error.URLError, TimeoutError, OSError, HTTPException) as e:
+            raise MoodleError(f"Cannot reach Moodle ({getattr(e, 'reason', e)}).",
+                              "check the internet connection, then try again.") from None
+        try:
+            return json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise MoodleError("Moodle sent a page that is not data (maybe maintenance).",
+                              "try again in a few minutes.") from None
+
+    def upload_draft_pdf(self, file: BinaryIO, filename: str, size: int) -> tuple[int, str]:
+        """Upload one PDF to a new Moodle draft area. Return its id and stored filename."""
+        boundary = uuid4().hex
+        fields = {"token": self.token, "filearea": "draft", "filepath": "/", "itemid": "0"}
+        prefix = "".join(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'
+                         for key, value in fields.items())
+        # Escape characters that can break the multipart header. Moodle cleans the stored name.
+        name = filename.replace("\r", "_").replace("\n", "_").replace('"', "_").replace("\\", "_")
+        prefix = (prefix + f'--{boundary}\r\nContent-Disposition: form-data; name="file_1"; filename="{name}"\r\n'
+                  "Content-Type: application/pdf\r\n\r\n").encode("utf-8")
+        suffix = f"\r\n--{boundary}--\r\n".encode("ascii")
+        body = chain((prefix,), iter(lambda: file.read(65536), b""), (suffix,))
+        request = urllib.request.Request(f"{self.base_url}/webservice/upload.php", data=body, headers={
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+            "Content-Length": str(len(prefix) + size + len(suffix)),
+        })
+        error = MoodleError("Moodle did not confirm the PDF draft upload.",
+                            "check the file and run workshop_submission_status before retrying.")
+        try:
+            result = self._post_json(request)
+        except MoodleError:
+            raise error from None
+        if not isinstance(result, list) or len(result) != 1 or not isinstance(result[0], dict):
+            raise error
+        entry = result[0]
+        itemid, stored_name = entry.get("itemid"), entry.get("filename")
+        if ("error" in entry or "exception" in entry or entry.get("component") != "user"
+                or entry.get("filearea") != "draft" or entry.get("filepath") != "/"
+                or type(itemid) is not int or itemid <= 0
+                or not isinstance(stored_name, str) or not stored_name.lower().endswith(".pdf")):
+            raise error
+        return itemid, stored_name
 
     # --- helpers ---------------------------------------------------------
     def site_info(self) -> dict:

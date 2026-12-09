@@ -19,6 +19,8 @@ with due dates. The owner never types a command: Claude starts the login and ask
 | `list_assignments(course="all", due_after="today")` | Assignments with due dates. |
 | `workshop_submission_status(course_id, cmid)` | Read-only check of Workshop access, submission settings, and your existing submission. |
 | `submit_workshop_pdf(course_id, cmid, pdf_path, title, confirm, content="")` | Create one new Workshop submission with a PDF. Returns the submission ID and whether Moodle lists the attachment. |
+| `workshop_peer_reviews(course_id, cmid)` | Read the signed-in user's peer allocations, saved-grade status, reviewing instructions and assessment rubric. Excludes self-assessment. |
+| `download_workshop_peer_pdfs(course_id, cmid, assessment_id)` | Copy PDFs from one assigned peer review into the private local MCP cache. Returns neutral local filenames. |
 
 `course` is a course id or part of the course or subject name (accents and case do not matter).
 
@@ -31,6 +33,10 @@ review allocations for them.
 Use an absolute local path for `pdf_path`. Set `confirm=true` only after the owner approves the exact
 Workshop, PDF, title, and any text. If the add result is uncertain, check the submission status before
 retrying. A failed add can leave the uploaded PDF in Moodle's draft area.
+
+For peer review, use an assessment ID returned by `workshop_peer_reviews` and read the reviewing
+instructions before working on the papers. These tools do not save assessments. Attachments are stored
+under `%LOCALAPPDATA%\moodle-mcp\peer-reviews\` with neutral names, outside the course download folder.
 
 ## How the login works
 

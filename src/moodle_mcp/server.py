@@ -7,7 +7,7 @@ from typing import Any, Callable
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
-from . import core, setup_page, workshop
+from . import config, core, peer_review, setup_page, workshop
 from .client import MoodleError
 
 INSTRUCTIONS = """UPM Moodle tools. Start with moodle_status: it says the next step in plain words.
@@ -105,6 +105,19 @@ def submit_workshop_pdf(course_id: int, cmid: int, pdf_path: str, title: str, co
     Give an absolute local pdf_path. Supply plain text in content if the Workshop requires it.
     Set confirm=true only after the owner approves this exact submission."""
     return _safe(workshop.submit_pdf, course_id, cmid, pdf_path, title, confirm, content)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
+def workshop_peer_reviews(course_id: int, cmid: int) -> str:
+    """List the signed-in user's assigned peer reviews, assessment statuses and rubric. Excludes their own paper."""
+    return _safe(lambda: peer_review.list_reviews(core.client(), course_id, cmid))
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True))
+def download_workshop_peer_pdfs(course_id: int, cmid: int, assessment_id: int) -> str:
+    """Read an assigned review's PDF attachments into a private local cache. Makes no changes in Moodle."""
+    return _safe(lambda: peer_review.download_review(core.client(), course_id, cmid, assessment_id,
+                                                   config.home() / "peer-reviews"))
 
 
 def main() -> None:

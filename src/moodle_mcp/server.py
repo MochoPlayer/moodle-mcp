@@ -1,4 +1,4 @@
-"""MCP server: UPM Moodle for Claude (login, courses, contents, downloads, assignments)."""
+"""MCP server: UPM Moodle for Claude (login, courses, contents, downloads, assignments, grades)."""
 from __future__ import annotations
 
 import json
@@ -90,6 +90,14 @@ def download(course: str = "all", only_new: bool = True) -> str:
 def list_assignments(course: str = "all", due_after: str = "today") -> str:
     """Assignments with due dates. course: id, name part or 'all'. due_after: 'today', 'all' or YYYY-MM-DD."""
     return _safe(core.list_assignments, course, due_after)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
+def get_grades(course: str = "all", only_graded: bool = False) -> str:
+    """Read-only gradebook items and course totals (grade, range, percentage, weight, feedback).
+    course: id, name part, subject or 'all' (the courses chosen in setup, or all enrolled).
+    only_graded=True returns only items with a grade or feedback."""
+    return _safe(core.get_grades, course, only_graded)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))

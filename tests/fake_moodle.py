@@ -13,6 +13,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 TOKEN = "fake-token-123"
 WORKSHOP_FUNCTIONS = ("mod_workshop_get_workshops_by_courses", "mod_workshop_get_workshop_access_information",
                       "mod_workshop_get_submissions", "mod_workshop_add_submission")
+GRADE_FUNCTIONS = ("gradereport_user_get_grade_items", "gradereport_user_get_grades_table",
+                   "gradereport_overview_get_course_grades")
 
 COURSES = [
     {"id": 2702, "fullname": "05AZ. MII - Sistemas Integrados de Fabricación", "shortname": "SIF"},
@@ -44,6 +46,10 @@ class FakeMoodle:
         self.uploadfiles = True
         self.drafts = {}
         self.upload_response = None
+        self.grade_errors: dict[int, dict] = {}
+        self.grades_table_error: dict | None = None
+        self.grade_items: dict[int, dict] = self._default_grade_items()
+        self.grades_tables: dict[int, dict] = self._default_grades_tables()
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -79,6 +85,77 @@ class FakeMoodle:
                  "contents": [self._file("/4/mod_resource/content/1/DF1-Contabilidad.pdf", "DF1-Contabilidad.pdf")]}]}]
         return [{"id": 30, "name": "General", "modules": []}]
 
+    def _default_grade_items(self) -> dict[int, dict]:
+        return {
+            736: {
+                "usergrades": [{
+                    "courseid": 736, "userid": 7, "userfullname": "Test Student", "maxdepth": 2,
+                    "gradeitems": [
+                        {"id": 46009, "itemname": "Entrega GMC", "itemtype": "mod", "itemmodule": "assign",
+                         "cmid": 200547, "categoryid": 7183, "graderaw": None, "gradeformatted": "-",
+                         "grademin": 0, "grademax": 10, "rangeformatted": "0&ndash;10",
+                         "weightraw": 0, "weightformatted": "0,00 %", "feedback": ""},
+                        {"id": 46010, "itemname": "NOTAS PE1", "itemtype": "mod", "itemmodule": "assign",
+                         "cmid": 200548, "categoryid": 7183, "graderaw": 6.5, "gradeformatted": "6,50",
+                         "grademin": 0, "grademax": 10, "rangeformatted": "0&ndash;10",
+                         "weightraw": 1, "weightformatted": "100,00 %",
+                         "gradedategraded": 1_795_516_863, "feedback": "<p>Buen examen &amp; claro</p>"},
+                    ],
+                }],
+                "warnings": [],
+            },
+            2702: {
+                "usergrades": [{
+                    "courseid": 2702, "userid": 7, "userfullname": "Test Student", "maxdepth": 3,
+                    "gradeitems": [
+                        {"id": 101, "itemname": "Diagramas P&amp;ID", "itemtype": "mod", "itemmodule": "assign",
+                         "cmid": 55, "categoryid": 920, "graderaw": 8.5,
+                         "gradeformatted": '<i class="icon fa fa-check" title="Aprobado"></i>8,5',
+                         "grademin": 0, "grademax": 10, "rangeformatted": "0&ndash;10",
+                         "gradedatesubmitted": 1_795_500_000, "gradedategraded": 1_795_510_000, "feedback": ""},
+                        {"id": 102, "itemname": "Revisor EC1", "itemtype": "manual", "categoryid": 920,
+                         "scaleid": 12, "graderaw": 4, "gradeformatted": "PB", "feedback": ""},
+                        {"id": 103, "itemname": "", "itemtype": "category", "iteminstance": 920, "idnumber": "EC",
+                         "graderaw": 8.5, "gradeformatted": "8,50", "grademin": 0, "grademax": 10, "feedback": ""},
+                        {"id": 104, "itemname": "Top level task", "itemtype": "manual", "categoryid": 900,
+                         "graderaw": None, "gradeformatted": "-", "grademin": 0, "grademax": 10, "feedback": ""},
+                        {"id": 105, "itemname": None, "itemtype": "course", "iteminstance": 900,
+                         "graderaw": 8.75, "gradeformatted": "8,75", "grademin": 0, "grademax": 10,
+                         "rangeformatted": "0&ndash;10", "gradedategraded": 1_795_520_000, "feedback": ""},
+                    ],
+                }],
+                "warnings": [],
+            },
+            3692: {
+                "usergrades": [{
+                    "courseid": 3692, "userid": 7, "userfullname": "Test Student", "maxdepth": 2,
+                    "gradeitems": [
+                        {"id": 201, "itemname": "Final exam", "itemtype": "manual", "categoryid": 300,
+                         "graderaw": None, "gradeformatted": "-", "grademin": 0, "grademax": 10, "feedback": ""},
+                    ],
+                }],
+                "warnings": [],
+            },
+        }
+
+    def _default_grades_tables(self) -> dict[int, dict]:
+        return {
+            2702: {
+                "tables": [{
+                    "courseid": 2702, "userid": 7,
+                    "tabledata": [
+                        {"itemname": {"id": "cat_900_7", "class": "level1 category",
+                                      "content": "<div><span>Sistemas Integrados</span></div>"},
+                         "parentcategories": []},
+                        {"itemname": {"id": "cat_920_7", "class": "level2 category",
+                                      "content": '<div><a href="#"><i title="Colapsar"></i></a><span>Evaluación Continua</span></div>'},
+                         "parentcategories": [900]},
+                    ],
+                }],
+                "warnings": [],
+            },
+        }
+
     def ws(self, fn: str, params: dict) -> object:
         self.calls.append(fn)
         if params.get("wstoken") != TOKEN:
@@ -87,7 +164,8 @@ class FakeMoodle:
             return {"userid": 7, "fullname": "Test Student", "sitename": "Fake Moodle", "downloadfiles": 1,
                     "uploadfiles": self.uploadfiles,
                     "functions": [{"name": n} for n in ("core_enrol_get_users_courses", "core_course_get_contents",
-                                                         "mod_assign_get_assignments", *WORKSHOP_FUNCTIONS)]}
+                                                         "mod_assign_get_assignments", *GRADE_FUNCTIONS,
+                                                         *WORKSHOP_FUNCTIONS)]}
         if fn == "core_enrol_get_users_courses":
             return COURSES
         if fn == "core_course_get_contents":
@@ -104,6 +182,28 @@ class FakeMoodle:
                      "allowsubmissionsfromdate": 0, "introattachments": []},
                 ]})
             return {"courses": out, "warnings": []}
+        if fn == "gradereport_user_get_grade_items":
+            cid = int(params["courseid"])
+            if cid in self.grade_errors:
+                return self.grade_errors[cid]
+            return self.grade_items.get(cid, {"usergrades": [], "warnings": []})
+        if fn == "gradereport_user_get_grades_table":
+            if self.grades_table_error is not None:
+                return self.grades_table_error
+            cid = int(params["courseid"])
+            return self.grades_tables.get(cid, {"tables": [], "warnings": []})
+        if fn == "gradereport_overview_get_course_grades":
+            grades = []
+            for co in COURSES:
+                cid = co["id"]
+                ug = (self.grade_items.get(cid, {}).get("usergrades") or [{}])[0]
+                total = next((it for it in ug.get("gradeitems", []) if it.get("itemtype") == "course"), None)
+                grades.append({
+                    "courseid": cid,
+                    "grade": total["gradeformatted"] if total else "-",
+                    "rawgrade": str(total["graderaw"]) if total and total.get("graderaw") is not None else None,
+                })
+            return {"grades": grades, "warnings": []}
         if fn == "mod_workshop_get_workshops_by_courses":
             workshops = [self.workshop] if int(params["courseids[0]"]) == self.workshop["course"] else []
             return {"workshops": workshops, "warnings": []}

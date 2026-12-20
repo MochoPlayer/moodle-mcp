@@ -135,6 +135,19 @@ class MoodleClient:
         res = self.call("mod_assign_get_assignments", courseids=course_ids)
         return res.get("courses", [])
 
+    def grade_items(self, course_id: int, user_id: int | None = None) -> dict:
+        uid = self.site_info()["userid"] if user_id is None else user_id
+        return self.call("gradereport_user_get_grade_items", courseid=course_id, userid=uid)
+
+    def grades_table(self, course_id: int, user_id: int | None = None) -> dict:
+        uid = self.site_info()["userid"] if user_id is None else user_id
+        return self.call("gradereport_user_get_grades_table", courseid=course_id, userid=uid)
+
+    def course_grades_overview(self, user_id: int | None = None) -> list[dict]:
+        uid = self.site_info()["userid"] if user_id is None else user_id
+        res = self.call("gradereport_overview_get_course_grades", userid=uid)
+        return res.get("grades", [])
+
     def file_url(self, fileurl: str) -> str:
         """Add the token to a pluginfile URL so it downloads without a browser session."""
         if "/pluginfile.php" in fileurl and "/webservice/pluginfile.php" not in fileurl:

@@ -17,6 +17,7 @@ with due dates. The owner never types a command: Claude starts the login and ask
 | `get_course_contents(course)` | Sections, activities, files and links of one course. |
 | `download(course="all", only_new=True)` | Files to `Master\<subject folder>\Moodle\`. |
 | `list_assignments(course="all", due_after="today")` | Assignments with due dates. |
+| `get_grades(course="all", only_graded=False)` | Read-only gradebook items (grade, range, percentage, weight, feedback) and course total. |
 | `workshop_submission_status(course_id, cmid)` | Read-only check of Workshop access, submission settings, and your existing submission. |
 | `submit_workshop_pdf(course_id, cmid, pdf_path, title, confirm, content="")` | Create one new Workshop submission with a PDF. Returns the submission ID and whether Moodle lists the attachment. |
 | `workshop_peer_reviews(course_id, cmid)` | Read the signed-in user's peer allocations, saved-grade status, reviewing instructions and assessment rubric. Excludes self-assessment. |

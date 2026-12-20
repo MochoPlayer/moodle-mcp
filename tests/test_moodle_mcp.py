@@ -181,7 +181,7 @@ def test_mcp_tools_listed_and_errors_are_plain(env):
     names, res = asyncio.run(run())
     assert {"moodle_status", "moodle_login", "moodle_setup_questions", "moodle_setup_apply",
             "moodle_open_setup_page", "list_courses", "get_course_contents", "download",
-            "list_assignments"} <= names
+            "list_assignments", "get_grades"} <= names
     assert "moodle_login" in json.dumps(res, default=str)
 
 

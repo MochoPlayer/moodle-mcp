@@ -5,6 +5,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
+from . import grades as grades_mod
 from . import tokenstore
 from .client import MoodleClient, MoodleError
 from .config import Settings, course_folder, home, load_course_map, load_unmatched
@@ -73,7 +74,8 @@ def status() -> dict:
         info = MoodleClient(s.base_url, token).site_info()
         out.update(logged_in=True, token_valid=True, user=info.get("fullname"))
         names = {f["name"] for f in info.get("functions", [])}
-        need = ["core_enrol_get_users_courses", "core_course_get_contents", "mod_assign_get_assignments"]
+        need = ["core_enrol_get_users_courses", "core_course_get_contents", "mod_assign_get_assignments",
+                "gradereport_user_get_grade_items"]
         missing = [n for n in need if n not in names]
         if missing:
             out["missing_functions"] = missing
@@ -85,7 +87,7 @@ def status() -> dict:
         out["next_step"] = "run moodle_setup_questions and ask the owner, or moodle_open_setup_page."
     else:
         out["courses_selected"] = len(s.course_ids)
-        out["next_step"] = "ready: list_courses, get_course_contents, download, list_assignments."
+        out["next_step"] = "ready: list_courses, get_course_contents, download, list_assignments, get_grades."
     return out
 
 
@@ -242,3 +244,9 @@ def list_assignments(course: str | int = "all", due_after: str | None = "today")
     for i in items:
         i.pop("due_ts", None)
     return {"count": len(items), "assignments": items, "checked_at": datetime.fromtimestamp(now_ts()).isoformat()}
+
+
+def get_grades(course: str | int = "all", only_graded: bool = False) -> dict:
+    s = settings()
+    c = client(s)
+    return grades_mod.get_grades(c, s, resolve_course, course=course, only_graded=only_graded)

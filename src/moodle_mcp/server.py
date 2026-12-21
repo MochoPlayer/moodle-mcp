@@ -1,4 +1,4 @@
-"""MCP server: UPM Moodle for Claude (login, courses, contents, downloads, assignments, grades)."""
+"""MCP server: UPM Moodle for Claude (login, courses, contents, downloads, assignments, grades, forums)."""
 from __future__ import annotations
 
 import json
@@ -98,6 +98,28 @@ def get_grades(course: str = "all", only_graded: bool = False) -> str:
     course: id, name part, subject or 'all' (the courses chosen in setup, or all enrolled).
     only_graded=True returns only items with a grade or feedback."""
     return _safe(core.get_grades, course, only_graded)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
+def list_forums(course: str = "all", only_announcements: bool = False) -> str:
+    """Read-only list of forums and announcement boards. course: id, name part, subject or 'all'.
+    only_announcements=True returns only course announcement/news forums."""
+    return _safe(core.list_forums, course, only_announcements)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
+def list_forum_discussions(course: str = "all", forum_id: int | None = None,
+                           only_announcements: bool = False, limit: int = 15,
+                           include_message: bool = True) -> str:
+    """Read-only recent discussions and announcements from Moodle forums. Pass forum_id for one forum,
+    or course (id, name part, subject or 'all'). only_announcements=True reads only news/avisos forums."""
+    return _safe(core.list_forum_discussions, course, forum_id, only_announcements, limit, include_message)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
+def get_forum_discussion(discussion_id: int) -> str:
+    """Read-only full thread (all posts and replies) of one Moodle forum discussion."""
+    return _safe(core.get_forum_discussion, discussion_id)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))

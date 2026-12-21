@@ -148,6 +148,16 @@ class MoodleClient:
         res = self.call("gradereport_overview_get_course_grades", userid=uid)
         return res.get("grades", [])
 
+    def forums(self, course_ids: list[int]) -> list[dict]:
+        res = self.call("mod_forum_get_forums_by_courses", courseids=course_ids)
+        return res if isinstance(res, list) else []
+
+    def forum_discussions(self, forum_id: int, page: int = 0, per_page: int = 20) -> dict:
+        return self.call("mod_forum_get_forum_discussions", forumid=forum_id, page=page, perpage=per_page)
+
+    def discussion_posts(self, discussion_id: int) -> dict:
+        return self.call("mod_forum_get_discussion_posts", discussionid=discussion_id)
+
     def file_url(self, fileurl: str) -> str:
         """Add the token to a pluginfile URL so it downloads without a browser session."""
         if "/pluginfile.php" in fileurl and "/webservice/pluginfile.php" not in fileurl:

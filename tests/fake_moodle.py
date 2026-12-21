@@ -15,6 +15,8 @@ WORKSHOP_FUNCTIONS = ("mod_workshop_get_workshops_by_courses", "mod_workshop_get
                       "mod_workshop_get_submissions", "mod_workshop_add_submission")
 GRADE_FUNCTIONS = ("gradereport_user_get_grade_items", "gradereport_user_get_grades_table",
                    "gradereport_overview_get_course_grades")
+FORUM_FUNCTIONS = ("mod_forum_get_forums_by_courses", "mod_forum_get_forum_discussions",
+                   "mod_forum_get_discussion_posts")
 
 COURSES = [
     {"id": 2702, "fullname": "05AZ. MII - Sistemas Integrados de Fabricación", "shortname": "SIF"},
@@ -50,8 +52,12 @@ class FakeMoodle:
         self.grades_table_error: dict | None = None
         self.grade_items: dict[int, dict] = self._default_grade_items()
         self.grades_tables: dict[int, dict] = self._default_grades_tables()
+        self.forum_errors: dict[int, dict] = {}
+        self.forums_data: list[dict] = self._default_forums()
+        self.discussions_data: dict[int, list[dict]] = self._default_discussions()
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.posts_data: dict[int, dict] = self._default_posts()
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def close(self):
@@ -156,6 +162,54 @@ class FakeMoodle:
             },
         }
 
+    def _default_forums(self) -> list[dict]:
+        return [
+            {"id": 4444, "course": 736, "cmid": 200456, "type": "news", "name": "Novedades",
+             "intro": "<p>Avisos oficiales</p>", "numdiscussions": 2},
+            {"id": 4445, "course": 736, "cmid": 200457, "type": "general", "name": "Foro de dudas",
+             "intro": "", "numdiscussions": 1},
+            {"id": 2701, "course": 2702, "cmid": 10010, "type": "news", "name": "Avisos SIF",
+             "intro": "", "numdiscussions": 0},
+        ]
+
+    def _default_discussions(self) -> dict[int, list[dict]]:
+        return {
+            4444: [
+                {"id": 501, "discussion": 901, "name": "Cambio de aula &amp; hora", "subject": "Cambio de aula &amp; hora",
+                 "message": "<p>Hola a todos</p><p>Pasamos al aula <b>B2</b>.</p>", "userfullname": "Prof. García",
+                 "created": 1_796_000_000, "timemodified": 1_796_100_000, "numreplies": 1, "pinned": True,
+                 "locked": False, "attachments": [{"filename": "plano.pdf", "filesize": 1234}]},
+                {"id": 500, "discussion": 900, "name": "Bienvenida", "subject": "Bienvenida",
+                 "message": "<p>Bienvenidos al curso.</p>", "userfullname": "Prof. García",
+                 "created": 1_790_000_000, "timemodified": 1_790_000_000, "numreplies": 0, "pinned": False,
+                 "locked": True, "attachments": []},
+            ],
+            4445: [
+                {"id": 510, "discussion": 910, "name": "Duda Tema 3", "subject": "Duda Tema 3",
+                 "message": "<p>¿Entra el ejercicio 4?</p>", "userfullname": "Alumno Test",
+                 "created": 1_796_200_000, "timemodified": 1_796_200_000, "numreplies": 0, "pinned": False,
+                 "locked": False, "attachments": []},
+            ],
+        }
+
+    def _default_posts(self) -> dict[int, dict]:
+        return {
+            901: {
+                "forumid": 4444, "courseid": 736, "warnings": [],
+                "posts": [
+                    {"id": 502, "parentid": 501, "subject": "Re: Cambio de aula",
+                     "message": "<p>Gracias profesor.</p>", "author": {"fullname": "Test Student"},
+                     "timecreated": 1_796_100_000, "timemodified": 1_796_100_000, "attachments": [],
+                     "urls": {"view": f"{self.url}/mod/forum/discuss.php?d=901#p502"}},
+                    {"id": 501, "parentid": None, "subject": "Cambio de aula &amp; hora",
+                     "message": "<p>Pasamos al aula <b>B2</b>.</p>", "author": {"fullname": "Prof. García"},
+                     "timecreated": 1_796_000_000, "timemodified": 1_796_000_000,
+                     "attachments": [{"filename": "plano.pdf", "filesize": 1234}],
+                     "urls": {"view": f"{self.url}/mod/forum/discuss.php?d=901#p501"}},
+                ],
+            }
+        }
+
     def ws(self, fn: str, params: dict) -> object:
         self.calls.append(fn)
         if params.get("wstoken") != TOKEN:
@@ -165,7 +219,7 @@ class FakeMoodle:
                     "uploadfiles": self.uploadfiles,
                     "functions": [{"name": n} for n in ("core_enrol_get_users_courses", "core_course_get_contents",
                                                          "mod_assign_get_assignments", *GRADE_FUNCTIONS,
-                                                         *WORKSHOP_FUNCTIONS)]}
+                                                         *FORUM_FUNCTIONS, *WORKSHOP_FUNCTIONS)]}
         if fn == "core_enrol_get_users_courses":
             return COURSES
         if fn == "core_course_get_contents":
@@ -204,6 +258,18 @@ class FakeMoodle:
                     "rawgrade": str(total["graderaw"]) if total and total.get("graderaw") is not None else None,
                 })
             return {"grades": grades, "warnings": []}
+        if fn == "mod_forum_get_forums_by_courses":
+            ids = {int(v) for k, v in params.items() if k.startswith("courseids[")}
+            return [f for f in self.forums_data if f["course"] in ids]
+        if fn == "mod_forum_get_forum_discussions":
+            fid = int(params["forumid"])
+            if fid in self.forum_errors:
+                return self.forum_errors[fid]
+            per_page = int(params.get("perpage") or 20)
+            return {"discussions": self.discussions_data.get(fid, [])[:per_page], "warnings": []}
+        if fn == "mod_forum_get_discussion_posts":
+            did = int(params["discussionid"])
+            return self.posts_data.get(did, {"posts": [], "forumid": 0, "courseid": 0, "warnings": []})
         if fn == "mod_workshop_get_workshops_by_courses":
             workshops = [self.workshop] if int(params["courseids[0]"]) == self.workshop["course"] else []
             return {"workshops": workshops, "warnings": []}

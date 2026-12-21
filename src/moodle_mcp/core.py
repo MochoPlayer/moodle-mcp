@@ -5,6 +5,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
+from . import forums as forums_mod
 from . import grades as grades_mod
 from . import tokenstore
 from .client import MoodleClient, MoodleError
@@ -87,7 +88,7 @@ def status() -> dict:
         out["next_step"] = "run moodle_setup_questions and ask the owner, or moodle_open_setup_page."
     else:
         out["courses_selected"] = len(s.course_ids)
-        out["next_step"] = "ready: list_courses, get_course_contents, download, list_assignments, get_grades."
+        out["next_step"] = "ready: list_courses, get_course_contents, download, list_assignments, get_grades, list_forums."
     return out
 
 
@@ -250,3 +251,25 @@ def get_grades(course: str | int = "all", only_graded: bool = False) -> dict:
     s = settings()
     c = client(s)
     return grades_mod.get_grades(c, s, resolve_course, course=course, only_graded=only_graded)
+
+
+def list_forums(course: str | int = "all", only_announcements: bool = False) -> dict:
+    s = settings()
+    c = client(s)
+    return forums_mod.list_forums(c, s, resolve_course, course=course, only_announcements=only_announcements)
+
+
+def list_forum_discussions(course: str | int = "all", forum_id: int | None = None,
+                           only_announcements: bool = False, limit: int = 15,
+                           include_message: bool = True) -> dict:
+    s = settings()
+    c = client(s)
+    return forums_mod.list_forum_discussions(c, s, resolve_course, course=course, forum_id=forum_id,
+                                             only_announcements=only_announcements, limit=limit,
+                                             include_message=include_message)
+
+
+def get_forum_discussion(discussion_id: int) -> dict:
+    s = settings()
+    c = client(s)
+    return forums_mod.get_forum_discussion(c, discussion_id)

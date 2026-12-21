@@ -70,14 +70,14 @@ input[type=text] { width: 100%; min-height: 44px; padding: 8px 12px; font: inher
     <h2 id="h-courses">Courses to download</h2>
     <ul id="courses" class="courses"></ul>
     <div class="field">
-      <label for="master">Master folder</label>
+      <label for="master">Download folder</label>
       <input id="master" type="text" spellcheck="false">
-      <div class="muted">Files go to &lt;subject folder&gt;\Moodle\.</div>
+      <div class="muted">Files go into one subfolder per course (or &lt;subject&gt;/Moodle/ if moodle-watch.yaml exists).</div>
     </div>
     <fieldset class="field" style="border:0;padding:0;margin:0 0 16px">
-      <legend style="font-weight:600;margin-bottom:4px">Courses with no subject folder</legend>
-      <label class="radio"><input type="radio" name="unmatched" value="random"> Put them in Master\Random\Moodle\</label>
-      <label class="radio"><input type="radio" name="unmatched" value="skip"> Do not download them</label>
+      <legend style="font-weight:600;margin-bottom:4px">Courses not listed in moodle-watch.yaml</legend>
+      <label class="radio"><input type="radio" name="unmatched" value="random"> Download them too</label>
+      <label class="radio"><input type="radio" name="unmatched" value="skip"> Skip them</label>
     </fieldset>
     <div class="row">
       <button id="save-btn" type="button">Save setup</button>

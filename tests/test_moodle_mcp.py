@@ -76,6 +76,18 @@ def test_list_courses_folders(env):
     assert rows[2702]["subject"] == "Sistemas Integrados de Fabricación"
 
 
+def test_public_defaults_without_watch_yaml(env):
+    logged_in(env)
+    from moodle_mcp.config import DEFAULT_MASTER_DIR
+    assert DEFAULT_MASTER_DIR == str(Path.home() / "Documents" / "Moodle")
+    (env["master"] / "moodle-watch.yaml").unlink()
+    rows = {r["id"]: r for r in core.list_courses()}
+    assert rows[736]["folder"] == str(env["master"] / "Dirección financiera")
+    assert rows[3692]["folder"] == str(env["master"] / "DSE")
+    q = {x["key"]: x for x in core.setup_questions()["questions"]}
+    assert sorted(q["course_ids"]["recommended"]) == [736, 2702, 3692]
+
+
 def test_contents_by_name(env):
     logged_in(env)
     c = core.get_course_contents("fabricacion")  # no accent, lower case

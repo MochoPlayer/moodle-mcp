@@ -1,6 +1,6 @@
-"""Settings, paths and the course map (moodle-watch.yaml).
+"""Settings, paths and optional course map (moodle-watch.yaml).
 
-Nothing secret is stored here. The token lives in Windows Credential Manager
+Nothing secret is stored here. The token lives in the OS keychain
 (see tokenstore.py).
 """
 from __future__ import annotations
@@ -8,13 +8,14 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import yaml
 
 DEFAULT_BASE_URL = "https://moodle.upm.es/titulaciones/oficiales"
-DEFAULT_MASTER_DIR = r"C:\Users\mcast\OneDrive - Universidad Politécnica de Madrid\Master"
+DEFAULT_MASTER_DIR = str(Path.home() / "Documents" / "Moodle")
 WATCH_FILE = "moodle-watch.yaml"
 RANDOM_FOLDER = "Random"
 
@@ -24,8 +25,12 @@ def home() -> Path:
     env = os.environ.get("MOODLE_MCP_HOME")
     if env:
         p = Path(env)
+    elif sys.platform == "darwin":
+        p = Path.home() / "Library" / "Application Support" / "moodle-mcp"
+    elif os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        p = Path(os.environ["LOCALAPPDATA"]) / "moodle-mcp"
     else:
-        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
+        base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
         p = Path(base) / "moodle-mcp"
     p.mkdir(parents=True, exist_ok=True)
     return p
@@ -122,12 +127,15 @@ def safe_name(name: str, limit: int = 80) -> str:
 
 def course_folder(settings: Settings, course_id: int, course_name: str) -> Path | None:
     """Where a course's files go. None = skip this course."""
-    cmap = load_course_map(settings.master_dir)
     master = Path(settings.master_dir)
+    watch_exists = (master / WATCH_FILE).exists()
+    cmap = load_course_map(settings.master_dir) if watch_exists else {}
     subj = cmap.get(course_id)
     if subj and subj.folder:
         base = master / subj.folder / "Moodle"
         return base if subj.primary else base / safe_name(subj.course_name or course_name)
+    if not watch_exists:
+        return master / safe_name(course_name or str(course_id))
     if settings.unmatched == "skip":
         return None
     return master / RANDOM_FOLDER / "Moodle" / safe_name(course_name or str(course_id))

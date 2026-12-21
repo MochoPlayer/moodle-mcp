@@ -1,4 +1,4 @@
-"""The Moodle token, kept only in Windows Credential Manager (keyring).
+"""The Moodle token, kept only in the OS keychain (keyring).
 
 Never write the token to a file, a log or a tool result.
 """

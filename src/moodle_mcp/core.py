@@ -55,7 +55,7 @@ def login(wait_seconds: float = 240) -> dict:
 def logout() -> dict:
     s = settings()
     tokenstore.delete_token(s.base_url)
-    return {"status": "logged out", "message": "The token is removed from Windows Credential Manager."}
+    return {"status": "logged out", "message": "The token is removed from the system keychain."}
 
 
 # --- status and setup ----------------------------------------------------
@@ -113,7 +113,13 @@ def _known_courses(s: Settings) -> list[dict]:
 def setup_questions() -> dict:
     s = settings()
     courses = _known_courses(s)
-    selected = set(s.course_ids) if s.setup_done else {c["id"] for c in courses if c["in_yaml"]}
+    has_yaml = any(c["in_yaml"] for c in courses)
+    if s.setup_done:
+        selected = set(s.course_ids)
+    elif has_yaml:
+        selected = {c["id"] for c in courses if c["in_yaml"]}
+    else:
+        selected = {c["id"] for c in courses}
     return {
         "how_to_ask": ("Ask the owner these questions (use your client's question tool if available, recommended "
                        "option first), then call moodle_setup_apply with the answers."),
@@ -123,10 +129,10 @@ def setup_questions() -> dict:
              "options": [{"value": c["id"], "label": c["name"], "subject": c["subject"],
                           "recommended": c["id"] in selected} for c in courses],
              "recommended": sorted(selected)},
-            {"key": "master_dir", "question": "Where is the Master folder (files go to <subject>\\Moodle\\)?",
+            {"key": "master_dir", "question": "Where should downloaded course files go?",
              "options": [{"value": s.master_dir, "label": "Keep this folder", "recommended": True}]},
             {"key": "unmatched", "question": "Courses with no subject folder in moodle-watch.yaml: what to do?",
-             "options": [{"value": "random", "label": "Put them in Master\\Random\\Moodle\\<course>", "recommended": True},
+             "options": [{"value": "random", "label": "Download them into a course folder", "recommended": True},
                          {"value": "skip", "label": "Do not download them"}]},
         ],
     }

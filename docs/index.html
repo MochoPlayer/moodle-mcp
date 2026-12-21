@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moodle MCP (UPM) · Usa Moodle desde tu chat de IA</title>
+<meta name="description" content="Conecta Moodle UPM a Claude o Codex en 30 segundos. Descarga apuntes nuevos, revisa entregas y consulta tus notas. 100 % local y open source.">
+<meta property="og:title" content="Moodle MCP (UPM)">
+<meta property="og:description" content="Usa Moodle UPM desde tu propio chat de IA. 100 % local, open source, Claude y Codex.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mochoplayer.github.io/moodle-mcp/">
+<meta name="theme-color" content="#F98012">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23F98012'/%3E%3Cpath d='M8 23v-7.5c0-1.9 1.3-3 3-3s3 1.1 3 3V23M14 15.5c0-1.9 1.3-3 3-3s3 1.1 3 3V23M20 15.5c0-1.9 1.3-3 3-3' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --orange:#F98012;
+  --orange-deep:#E06200;
+  --orange-soft:#FFEBD6;
+  --orange-tint:#FFF3E6;
+  --cream:#FFF9F2;
+  --card:#FFFFFF;
+  --ink:#1B120B;
+  --ink-2:#4A3B30;
+  --ink-3:#6E5E51;
+  --line:rgba(27,18,11,.08);
+  --line-2:rgba(27,18,11,.14);
+  --claude:#D97757;
+  --codex:#10A37F;
+  --ok:#0F8A5F;
+  --ok-soft:#E3F5EC;
+  --code-bg:#1B120B;
+  --code-ink:#F6EDE4;
+  --code-dim:#A8978A;
+  --code-key:#FFB46B;
+  --code-str:#9FE0BF;
+  --radius:16px;
+  --radius-sm:12px;
+  --shadow:0 1px 2px rgba(27,18,11,.04),0 8px 24px rgba(27,18,11,.06);
+  --shadow-lg:0 2px 4px rgba(27,18,11,.04),0 24px 64px rgba(120,60,10,.12);
+  --f-head:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--cream);color:var(--ink);font:400 16px/1.6 var(--f-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img,svg{display:block}
+a{color:inherit}
+code,pre,kbd{font-family:var(--f-mono)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:8px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:12px;border:1px solid transparent;font:600 15px/1 var(--f-body);text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s,transform .15s,color .15s;white-space:nowrap}
+.btn svg{width:18px;height:18px;flex:none}
+.btn-primary{background:var(--orange);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 6px 16px rgba(249,128,18,.32)}
+.btn-primary:hover{background:var(--orange-deep);transform:translateY(-1px)}
+.is-done svg{display:none}
+.btn-primary.is-done{background:var(--ok);box-shadow:0 6px 16px rgba(15,138,95,.28)}
+.btn-ghost{background:var(--card);color:var(--ink);border-color:var(--line-2)}
+.btn-ghost:hover{border-color:var(--ink-3);transform:translateY(-1px)}
+.btn-sm{min-height:40px;padding:0 16px;font-size:14px;border-radius:10px}
+
+/* ---------- Nav ---------- */
+.nav{position:sticky;top:0;z-index:20;background:rgba(255,249,242,.82);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:32px;height:72px}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;font:800 18px/1 var(--f-head);letter-spacing:-.02em}
+.logo-mark{width:36px;height:36px;flex:none}
+.nav-links{display:flex;gap:8px;margin-left:auto;list-style:none;padding:0;margin-top:0;margin-bottom:0}
+.nav-links a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;text-decoration:none;color:var(--ink-2);font-weight:500;font-size:15px;transition:background .15s,color .15s}
+.nav-links a:hover{background:rgba(27,18,11,.05);color:var(--ink)}
+.nav-links svg{width:16px;height:16px;margin-right:6px}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;padding:80px 0 96px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-20% -10% auto auto;width:760px;height:760px;background:radial-gradient(closest-side,rgba(249,128,18,.16),rgba(249,128,18,0));pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(27,18,11,.07) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 70%);mask-image:linear-gradient(180deg,#000 0%,transparent 70%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:64px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line-2);font:500 13px/1.3 var(--f-body);color:var(--ink-2);box-shadow:var(--shadow)}
+.pill-dot{width:20px;height:20px;border-radius:999px;background:var(--orange-soft);display:grid;place-items:center}
+.pill-dot::after{content:"";width:8px;height:8px;border-radius:999px;background:var(--orange)}
+h1,h2,h3{font-family:var(--f-head);color:var(--ink);margin:0}
+h1{font-size:clamp(40px,5.4vw,66px);line-height:1.02;letter-spacing:-.04em;font-weight:800;margin:24px 0 24px}
+h1 .hl{color:var(--orange-deep);background:linear-gradient(180deg,transparent 62%,var(--orange-soft) 62%);padding:0 4px;margin:0 -4px;border-radius:4px}
+.lead{font-size:19px;line-height:1.6;color:var(--ink-2);max-width:560px;margin:0 0 32px}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cta-note{margin:16px 0 0;font-size:14px;color:var(--ink-3);min-height:22px}
+.cta-note strong{color:var(--ok);font-weight:600}
+.clients{display:flex;align-items:center;gap:12px 20px;margin-top:40px;padding-top:24px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3);flex-wrap:wrap}
+.clients-label{flex-basis:100%;font-weight:500}
+.client{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--ink-2)}
+.client i{width:10px;height:10px;border-radius:3px;display:block}
+
+/* ---------- Chat preview ---------- */
+.chat{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden}
+.chat-top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#FFFDFB,#FFF8F1)}
+.dots{display:flex;gap:6px}
+.dots i{width:10px;height:10px;border-radius:999px;background:rgba(27,18,11,.12);display:block}
+.client-switch{margin-left:auto;display:flex;gap:4px;padding:4px;border-radius:10px;background:rgba(27,18,11,.05)}
+.client-switch button{border:0;background:transparent;font:600 12px/1 var(--f-body);color:var(--ink-3);padding:0 12px;min-height:28px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.client-switch button i{width:8px;height:8px;border-radius:2px;display:block}
+.client-switch button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(27,18,11,.12)}
+.chat-title{font:600 13px/1 var(--f-body);color:var(--ink-2)}
+.chat-tabs{display:flex;gap:4px;padding:12px 16px 0;border-bottom:1px solid var(--line)}
+.chat-tab{position:relative;border:0;background:none;padding:8px 12px 12px;font:600 14px/1 var(--f-body);color:var(--ink-3);cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:40px}
+.chat-tab svg{width:16px;height:16px}
+.chat-tab:hover{color:var(--ink)}
+.chat-tab[aria-selected="true"]{color:var(--ink)}
+.chat-tab[aria-selected="true"]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:2px;background:var(--orange)}
+.chat-body{padding:24px;min-height:420px;display:flex;flex-direction:column;gap:16px;background:
+  linear-gradient(180deg,#FFFFFF 0%,#FFFCF8 100%)}
+.chat-pane[hidden]{display:none}
+.chat-pane{display:flex;flex-direction:column;gap:16px;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.msg-user{align-self:flex-end;max-width:82%;background:var(--ink);color:#fff;padding:12px 16px;border-radius:16px 16px 4px 16px;font-size:15px;line-height:1.5}
+.tool{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--orange-tint);border:1px solid rgba(224,98,0,.18);font:500 12px/1.3 var(--f-mono);color:#8A3D00}
+.tool b{font-weight:600}
+.tool .tick{width:18px;height:18px;border-radius:999px;background:var(--orange);display:grid;place-items:center;flex:none}
+.tool .tick svg{width:11px;height:11px;color:#fff}
+.msg-ai{display:flex;gap:12px;align-items:flex-start}
+.avatar{width:28px;height:28px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--claude);color:#fff;font:800 13px/1 var(--f-head)}
+.avatar::before{content:"\2733";font-size:15px}
+.chat[data-client="codex"] .avatar{background:var(--codex)}
+.chat[data-client="codex"] .avatar::before{content:">_";font:700 11px/1 var(--f-mono)}
+.ai-box{flex:1;min-width:0;font-size:14.5px;color:var(--ink-2)}
+.ai-box p{margin:0 0 12px;line-height:1.5}
+.ai-box p strong{color:var(--ink)}
+.rows{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.row{display:flex;align-items:center;gap:12px;padding:12px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.ficon{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;font:700 9px/1 var(--f-mono);letter-spacing:.02em}
+.ficon.pdf{background:#FDE8E4;color:#B4321A}
+.ficon.date{background:var(--orange-tint);color:var(--orange-deep);font:800 11px/1.05 var(--f-head);text-align:center;flex-direction:column}
+.ficon.date small{display:block;font:600 8px/1 var(--f-body);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.rmain{flex:1;min-width:0}
+.rname{font-weight:600;color:var(--ink);font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsub{font-size:12.5px;color:var(--ink-3);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{flex:none;font:600 11.5px/1 var(--f-body);padding:6px 8px;border-radius:6px;background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:#FFF0DB;color:#9A4A00}
+.tag.mute{background:rgba(27,18,11,.05);color:var(--ink-3)}
+.grade{flex:none;font:600 14px/1 var(--f-mono);color:var(--ink)}
+.grade.ok{color:var(--ok)}
+.ai-foot{margin:12px 0 0;font-size:13px;color:var(--ink-3)}
+
+/* ---------- Sections ---------- */
+section{scroll-margin-top:80px}
+.section{padding:96px 0}
+.section.alt{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--orange-deep);margin-bottom:16px}
+.eyebrow::before{content:"";width:16px;height:2px;border-radius:2px;background:var(--orange)}
+h2{font-size:clamp(32px,3.8vw,46px);line-height:1.08;letter-spacing:-.035em;font-weight:800;max-width:760px}
+.sub{font-size:18px;color:var(--ink-2);max-width:640px;margin:16px 0 0}
+.head{margin-bottom:48px}
+
+/* ---------- Installer ---------- */
+.installer{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.alt .installer{background:var(--cream)}
+.seg{display:flex;gap:4px;padding:8px;margin:16px;border-radius:14px;background:rgba(27,18,11,.05);overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;border:0;background:transparent;min-height:44px;padding:0 16px;border-radius:10px;font:600 14.5px/1 var(--f-body);color:var(--ink-3);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,color .15s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(27,18,11,.1),0 4px 12px rgba(27,18,11,.06)}
+.seg .rec{font:700 10.5px/1 var(--f-body);letter-spacing:.04em;text-transform:uppercase;padding:4px 6px;border-radius:5px;background:var(--orange);color:#fff}
+.seg i{width:8px;height:8px;border-radius:2px;display:block}
+.panel{padding:8px 32px 32px}
+.panel[hidden]{display:none}
+.panel-intro{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+.panel-intro p{margin:0;color:var(--ink-2);max-width:720px}
+.panel-intro p strong{color:var(--ink)}
+.code{position:relative;background:var(--code-bg);border-radius:14px;color:var(--code-ink);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+.code + .code-label{margin-top:24px}
+.code-head{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.code-head .fname{font:500 12.5px/1 var(--f-mono);color:var(--code-dim)}
+.copy{margin-left:auto;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:600 13px/1 var(--f-body);cursor:pointer;transition:background .15s,border-color .15s}
+.copy svg{width:15px;height:15px}
+.copy:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.copy.is-done{background:var(--ok);border-color:var(--ok)}
+.code pre{margin:0;padding:16px 20px 20px;font:400 14px/1.7 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.code pre.prompt{font:400 15px/1.75 var(--f-mono)}
+.c-dim{color:var(--code-dim)}
+.c-key{color:var(--code-key)}
+.c-str{color:var(--code-str)}
+.c-cmd{color:#fff;font-weight:500}
+.c-url{color:#FFD3A8}
+.code-label{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:600 13px/1.4 var(--f-body);color:var(--ink-2)}
+.code-label .opt{font:600 11px/1 var(--f-body);padding:4px 6px;border-radius:5px;background:rgba(27,18,11,.06);color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.hint{margin:12px 0 0;font-size:14px;color:var(--ink-3)}
+.hint code{font-size:12.5px;background:rgba(27,18,11,.06);padding:2px 6px;border-radius:5px;color:var(--ink-2)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px;list-style:none;padding:0}
+.step{display:flex;gap:16px;align-items:center;padding:16px 20px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm)}
+.alt .step{background:var(--cream)}
+.step-n{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--orange-soft);color:var(--orange-deep);font:800 16px/1 var(--f-head)}
+.step b{display:block;font-weight:600;color:var(--ink);line-height:1.35}
+.step div>span{display:block;font-size:13.5px;color:var(--ink-3);line-height:1.4}
+.reqs{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-top:24px;font-size:14px;color:var(--ink-3)}
+.reqs>span{display:block}
+.reqs svg{display:inline-block;width:16px;height:16px;color:var(--orange-deep);vertical-align:-3px;margin-right:8px}
+.hint span{display:block}
+button,a{-webkit-tap-highlight-color:transparent}
+.reqs code{font-size:12.5px;color:var(--ink-2);background:rgba(27,18,11,.06);padding:2px 6px;border-radius:5px}
+
+/* ---------- Features ---------- */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.feat{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:32px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s}
+.feat:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.ficon-lg{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--orange),var(--orange-deep));color:#fff;box-shadow:0 8px 20px rgba(249,128,18,.28);margin-bottom:24px}
+.ficon-lg svg{width:24px;height:24px}
+.feat h3{font-size:22px;letter-spacing:-.02em;line-height:1.2;margin-bottom:12px}
+.feat p{margin:0 0 24px;color:var(--ink-2);flex:1}
+.ex{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 12px 12px 16px;border-radius:12px;background:var(--cream);border:1px dashed rgba(224,98,0,.35);cursor:pointer;font:500 14.5px/1.4 var(--f-body);color:var(--ink);transition:background .15s,border-color .15s}
+.ex:hover{background:var(--orange-tint);border-color:var(--orange)}
+.ex .q{flex:1}
+.ex .act{flex:none;display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--f-body);color:var(--orange-deep);padding:6px 8px;border-radius:7px;background:var(--card);border:1px solid var(--line)}
+.ex .act svg{width:13px;height:13px}
+.ex.is-done{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
+.ex.is-done .act{color:var(--ok)}
+.feat-k{font:600 12px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:8px}
+.more{margin-top:24px;display:flex;align-items:center;gap:16px;padding:20px 24px;border-radius:16px;background:var(--ink);color:#fff;flex-wrap:wrap}
+.more-plus{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--orange);font:800 22px/1 var(--f-head);flex:none}
+.more p{margin:0;font:600 17px/1.4 var(--f-head);letter-spacing:-.01em;flex:1;min-width:240px}
+.more p span{color:#FFC48A}
+.more .chips{display:flex;gap:8px;flex-wrap:wrap}
+.more .chips span{font:500 12.5px/1 var(--f-mono);padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#F6EDE4}
+
+/* ---------- Security ---------- */
+.sec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+.sec{display:flex;gap:20px;padding:28px;border-radius:20px;background:var(--cream);border:1px solid var(--line)}
+.sec-ic{width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--card);border:1px solid var(--line-2);color:var(--orange-deep)}
+.sec-ic svg{width:22px;height:22px}
+.sec h3{font-size:19px;letter-spacing:-.02em;line-height:1.25;margin-bottom:8px}
+.sec p{margin:0;color:var(--ink-2);font-size:15px}
+.sec code{font-size:12.5px;background:rgba(27,18,11,.06);padding:2px 6px;border-radius:5px;color:var(--ink);overflow-wrap:anywhere}
+.flow{margin-top:24px;padding:24px 28px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.flow-t{font:600 12px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:16px}
+.flow ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;counter-reset:f}
+.flow li{position:relative;padding:20px 12px 12px;border-radius:12px;background:var(--cream);border:1px solid var(--line);font-size:13.5px;line-height:1.4;color:var(--ink-2)}
+.flow li b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px;font-size:14px}
+.flow li::before{counter-increment:f;content:counter(f);position:absolute;top:-10px;left:12px;width:20px;height:20px;border-radius:999px;background:var(--orange);color:#fff;font:700 11px/20px var(--f-body);text-align:center}
+.flow li.local{background:var(--ok-soft);border-color:rgba(15,138,95,.2)}
+.note{margin-top:24px;display:flex;gap:16px;align-items:flex-start;padding:20px 24px;border-radius:16px;border:1px solid rgba(16,163,127,.25);background:#F1FAF6}
+.note-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--codex);color:#fff;flex:none}
+.note-ic svg{width:18px;height:18px}
+.note p{margin:0;color:var(--ink-2);font-size:15px}
+.note strong{color:var(--ink)}
+
+/* ---------- Final CTA + footer ---------- */
+.final{padding:96px 0}
+.final-card{position:relative;overflow:hidden;border-radius:24px;padding:56px;background:linear-gradient(135deg,var(--orange) 0%,var(--orange-deep) 100%);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap;box-shadow:0 24px 64px rgba(224,98,0,.28)}
+.final-card::after{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;border-radius:999px;border:48px solid rgba(255,255,255,.1)}
+.final-card h2{color:#fff;font-size:clamp(28px,3.2vw,40px);max-width:560px}
+.final-card p{margin:12px 0 0;color:rgba(255,255,255,.88);font-size:17px}
+.final-card .cta-row{position:relative;z-index:1}
+.btn-white{background:#fff;color:var(--orange-deep)}
+.btn-white:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(27,18,11,.18)}
+.btn-white.is-done{background:var(--ink);color:#fff}
+.btn-outline-w{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.btn-outline-w:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+footer{border-top:1px solid var(--line);padding:32px 0 40px}
+footer .wrap{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap}
+.who{display:flex;flex-direction:column;gap:4px}
+.who b{font:800 16px/1.2 var(--f-head);letter-spacing:-.01em}
+.who span{font-size:14px;color:var(--ink-3)}
+.flinks{margin-left:auto;display:flex;gap:8px}
+.flinks a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line-2);background:var(--card);text-decoration:none;font-weight:600;font-size:14px;color:var(--ink-2);transition:border-color .15s,color .15s}
+.flinks a:hover{border-color:var(--ink-3);color:var(--ink)}
+.flinks svg{width:16px;height:16px}
+.legal{width:100%;font-size:12.5px;color:var(--ink-3);margin:0}
+
+/* ---------- Toast ---------- */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;font:500 14px/1.3 var(--f-body);display:flex;align-items:center;gap:8px;box-shadow:0 12px 32px rgba(27,18,11,.28);transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast svg{width:16px;height:16px;color:#6FE0B0;flex:none}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1080px){
+  .hero .wrap{grid-template-columns:1fr;gap:48px}
+  .lead{max-width:640px}
+  .flow ol{grid-template-columns:repeat(3,1fr);row-gap:24px}
+}
+@media (max-width:900px){
+  .nav-links li:not(.gh){display:none}
+  .features{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .sec-grid{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  .nav .wrap{height:64px;gap:12px}
+  .nav-links{display:none}
+  .nav .btn{margin-left:auto;min-height:44px;padding:0 14px;font-size:14px}
+  .logo{font-size:17px}
+  .logo-mark{width:32px;height:32px}
+  .hero{padding:40px 0 64px}
+  h1{font-size:40px;margin:20px 0 16px}
+  .lead{font-size:17px;margin-bottom:24px}
+  .cta-row .btn{width:100%}
+  .clients{margin-top:32px}
+  .chat-body{padding:16px;min-height:0}
+  .chat-tabs{padding:8px 8px 0}
+  .chat-tab{padding:8px 8px 12px;font-size:13.5px}
+  .chat-title{display:none}
+  .msg-user{max-width:92%}
+  .section{padding:64px 0}
+  .head{margin-bottom:32px}
+  .sub{font-size:16px}
+  .seg{margin:12px;padding:6px;display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}
+  .seg button{padding:8px;font-size:13.5px;white-space:normal;line-height:1.2;text-align:center;gap:6px}
+  .seg button:first-child{grid-column:1/-1}
+  .seg button i{display:none}
+  .pill{border-radius:14px;font-size:12.5px}
+  .panel{padding:4px 12px 16px}
+  .code pre{padding:12px 16px 16px;font-size:13px}
+  .code pre.prompt{font-size:13.5px}
+  .code pre.nowrap{white-space:pre;overflow-x:auto;font-size:12.5px}
+  .hint code{overflow-wrap:anywhere;font-size:11px}
+  .feat{padding:24px}
+  .sec{padding:20px;gap:16px}
+  .flow{padding:20px}
+  .flow ol{grid-template-columns:1fr;row-gap:16px}
+  .final{padding:64px 0}
+  .final-card{padding:32px 24px}
+  .final-card .cta-row{width:100%}
+  .flinks{margin-left:0}
+  .more{padding:20px}
+}
+</style>
+</head>
+<body>
+
+<!-- Inline icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 15l2.5 2.5 4.5-4.5"/></symbol>
+    <symbol id="i-grade" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/><path d="M10.5 9.5l1.5 1.5 2.5-2.5"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M18 5l2 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></symbol>
+    <symbol id="i-chrome" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.2M8.9 13.8L4.8 6.7M15 13.8l-4.1 7.1"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9l3 3-3 3M12.5 15H17"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= NAV ================= -->
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Moodle MCP, inicio">
+      <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="#F98012"/>
+        <path d="M20 7.5l11 4.2-11 4.2-11-4.2z" fill="#1B120B"/>
+        <path d="M28.5 12.6v5" stroke="#1B120B" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M9.5 31v-7.6c0-2 1.4-3.2 3.3-3.2s3.3 1.2 3.3 3.2V31M16.1 23.4c0-2 1.4-3.2 3.3-3.2s3.3 1.2 3.3 3.2V31M22.7 23.4c0-2 1.4-3.2 3.3-3.2s3.3 1.2 3.3 3.2V31" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Moodle MCP</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#instalar">Instalar</a></li>
+      <li><a href="#que-hace">Qué hace</a></li>
+      <li><a href="#seguridad">Seguridad</a></li>
+      <li class="gh"><a href="https://github.com/MochoPlayer/moodle-mcp" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg>GitHub</a></li>
+    </ul>
+    <a class="btn btn-primary btn-sm" href="#instalar">Instalar en 30 s</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ================= HERO ================= -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div>
+      <span class="pill"><span class="pill-dot" aria-hidden="true"></span>Open Source · 100 % local · Windows, macOS y Linux</span>
+      <h1 id="hero-title">Usa Moodle UPM desde tu propio <span class="hl">chat de IA</span>.</h1>
+      <p class="lead">Conecta Moodle a Claude o Codex en 30 segundos. Descarga apuntes nuevos, revisa fechas de entrega y consulta tus calificaciones — sin copiar tokens ni enviar tus credenciales a ningún servidor.</p>
+      <div class="cta-row">
+        <button class="btn btn-primary" type="button" id="hero-copy" data-copy-from="code-prompt" data-done-label="Prompt copiado">
+          <svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar prompt de instalación</span>
+        </button>
+        <a class="btn btn-ghost" href="https://github.com/MochoPlayer/moodle-mcp" target="_blank" rel="noopener">
+          <svg aria-hidden="true"><use href="#i-github"/></svg>Ver en GitHub
+        </a>
+      </div>
+      <p class="cta-note" id="hero-note" aria-live="polite">Pégalo en Claude Code o Codex: el agente instala y conecta todo por ti.</p>
+      <div class="clients" aria-label="Clientes compatibles">
+        <span class="clients-label">Funciona con</span>
+        <span class="client"><i style="background:var(--claude)"></i>Claude Code</span>
+        <span class="client"><i style="background:var(--claude)"></i>Claude Desktop</span>
+        <span class="client"><i style="background:var(--codex)"></i>OpenAI Codex</span>
+        <span class="client"><i style="background:var(--ink)"></i>T3 Code</span>
+      </div>
+    </div>
+
+    <!-- Chat preview -->
+    <div class="chat" data-client="claude" id="chat">
+      <div class="chat-top">
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span class="chat-title" id="chat-title">Claude Code · moodle conectado</span>
+        <div class="client-switch" role="group" aria-label="Cliente de IA">
+          <button type="button" aria-pressed="true" data-client="claude"><i style="background:var(--claude)"></i>Claude</button>
+          <button type="button" aria-pressed="false" data-client="codex"><i style="background:var(--codex)"></i>Codex</button>
+        </div>
+      </div>
+      <div class="chat-tabs" role="tablist" aria-label="Ejemplos de conversación">
+        <button class="chat-tab" role="tab" id="ct-apuntes" aria-controls="cp-apuntes" aria-selected="true"><svg aria-hidden="true"><use href="#i-download"/></svg>Apuntes</button>
+        <button class="chat-tab" role="tab" id="ct-entregas" aria-controls="cp-entregas" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-calendar"/></svg>Entregas</button>
+        <button class="chat-tab" role="tab" id="ct-notas" aria-controls="cp-notas" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-grade"/></svg>Notas</button>
+      </div>
+      <div class="chat-body">
+        <!-- Apuntes -->
+        <div class="chat-pane" role="tabpanel" id="cp-apuntes" aria-labelledby="ct-apuntes">
+          <div class="msg-user">Descarga los apuntes nuevos de esta semana</div>
+          <div class="tool"><span class="tick"><svg><use href="#i-check"/></svg></span>moodle · <b>download</b>(course="all", only_new=True)</div>
+          <div class="msg-ai">
+            <div class="avatar" aria-hidden="true"></div>
+            <div class="ai-box">
+              <p><strong>3 archivos nuevos</strong> en 2 asignaturas, guardados en tu carpeta del Máster:</p>
+              <div class="rows">
+                <div class="row"><span class="ficon pdf">PDF</span><div class="rmain"><div class="rname">Tema 5 – Energía eólica.pdf</div><div class="rsub">Fuentes de Energía · 2,4 MB</div></div><span class="tag">Nuevo</span></div>
+                <div class="row"><span class="ficon pdf">PDF</span><div class="rmain"><div class="rname">Práctica 3 – Enunciado.pdf</div><div class="rsub">Estructuras · 860 KB</div></div><span class="tag">Nuevo</span></div>
+                <div class="row"><span class="ficon pdf">PDF</span><div class="rmain"><div class="rname">Tema 4 – Diapositivas (v2).pdf</div><div class="rsub">Estructuras · 5,1 MB</div></div><span class="tag warn">Actualizado</span></div>
+              </div>
+              <p class="ai-foot">42 archivos sin cambios: no se han vuelto a descargar.</p>
+            </div>
+          </div>
+        </div>
+        <!-- Entregas -->
+        <div class="chat-pane" role="tabpanel" id="cp-entregas" aria-labelledby="ct-entregas" hidden>
+          <div class="msg-user">¿Qué entregas tengo antes del domingo?</div>
+          <div class="tool"><span class="tick"><svg><use href="#i-check"/></svg></span>moodle · <b>list_assignments</b>(due_after="today")</div>
+          <div class="msg-ai">
+            <div class="avatar" aria-hidden="true"></div>
+            <div class="ai-box">
+              <p>Tienes <strong>3 entregas</strong> antes del domingo:</p>
+              <div class="rows">
+                <div class="row"><span class="ficon date">14<small>jue</small></span><div class="rmain"><div class="rname">Informe de prácticas – Eólica</div><div class="rsub">Fuentes de Energía · 23:59</div></div><span class="tag warn">En 2 días</span></div>
+                <div class="row"><span class="ficon date">15<small>vie</small></span><div class="rmain"><div class="rname">Práctica 3 – Cálculo de vigas</div><div class="rsub">Estructuras · 14:00</div></div><span class="tag mute">En 3 días</span></div>
+                <div class="row"><span class="ficon date">17<small>dom</small></span><div class="rmain"><div class="rname">Taller: caso individual (PDF)</div><div class="rsub">Recursos Humanos · 23:59</div></div><span class="tag mute">En 5 días</span></div>
+              </div>
+              <p class="ai-foot">¿Subo el PDF del taller cuando lo tengas? Te pediré confirmación antes de enviarlo.</p>
+            </div>
+          </div>
+        </div>
+        <!-- Notas -->
+        <div class="chat-pane" role="tabpanel" id="cp-notas" aria-labelledby="ct-notas" hidden>
+          <div class="msg-user">Saca todas mis notas actualizadas</div>
+          <div class="tool"><span class="tick"><svg><use href="#i-check"/></svg></span>moodle · <b>get_grades</b>(course="all")</div>
+          <div class="msg-ai">
+            <div class="avatar" aria-hidden="true"></div>
+            <div class="ai-box">
+              <p>Estas son tus últimas calificaciones publicadas:</p>
+              <div class="rows">
+                <div class="row"><div class="rmain"><div class="rname">Práctica 2 – Pórticos</div><div class="rsub">Estructuras · peso 15 %</div></div><span class="grade ok">8,25 / 10 ✓</span></div>
+                <div class="row"><div class="rmain"><div class="rname">Test Tema 3</div><div class="rsub">Fuentes de Energía · peso 10 %</div></div><span class="grade ok">9,00 / 10 ✓</span></div>
+                <div class="row"><div class="rmain"><div class="rname">Caso grupal – Selección</div><div class="rsub">Recursos Humanos · con feedback</div></div><span class="grade ok">7,60 / 10 ✓</span></div>
+              </div>
+              <p class="ai-foot">Solo lectura: nada se modifica en Moodle.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= INSTALLER ================= -->
+<section class="section alt" id="instalar" aria-labelledby="inst-title">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Instalar</div>
+      <h2 id="inst-title">Un prompt. Treinta segundos. Listo.</h2>
+      <p class="sub">Pega el prompt en tu agente y él se encarga del resto. Si prefieres hacerlo a mano, elige tu cliente.</p>
+    </div>
+
+    <div class="installer">
+      <div class="seg" role="tablist" aria-label="Método de instalación">
+        <button role="tab" id="t-auto" aria-controls="p-auto" aria-selected="true">Prompt automático <span class="rec">Recomendado</span></button>
+        <button role="tab" id="t-claude" aria-controls="p-claude" aria-selected="false" tabindex="-1"><i style="background:var(--claude)"></i>Claude Code</button>
+        <button role="tab" id="t-codex" aria-controls="p-codex" aria-selected="false" tabindex="-1"><i style="background:var(--codex)"></i>Codex</button>
+        <button role="tab" id="t-desktop" aria-controls="p-desktop" aria-selected="false" tabindex="-1"><i style="background:var(--claude)"></i>Claude Desktop</button>
+      </div>
+
+      <!-- Tab 1: auto prompt -->
+      <div class="panel" role="tabpanel" id="p-auto" aria-labelledby="t-auto">
+        <div class="panel-intro"><p>Pega esto en <strong>Claude Code</strong> o <strong>Codex</strong>. El agente instala <code>uv</code> si hace falta, registra el servidor y abre el login de la UPM.</p></div>
+        <div class="code">
+          <div class="code-head"><span class="fname">prompt</span>
+            <button class="copy" type="button" data-copy-from="code-prompt"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button>
+          </div>
+          <pre class="prompt" id="code-prompt">Instala el servidor MCP de Moodle desde https://github.com/MochoPlayer/moodle-mcp usando uvx (instala uv primero si no lo tengo), regístralo como servidor MCP "moodle" y ejecuta moodle_login para conectar mi cuenta de Moodle UPM.</pre>
+        </div>
+      </div>
+
+      <!-- Tab 2: Claude Code -->
+      <div class="panel" role="tabpanel" id="p-claude" aria-labelledby="t-claude" hidden>
+        <div class="panel-intro"><p>Ejecuta este comando en tu terminal. Después, pide a Claude: <strong>«conecta mi Moodle»</strong>.</p></div>
+        <div class="code">
+          <div class="code-head"><span class="fname">terminal</span>
+            <button class="copy" type="button" data-copy-from="code-claude"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button>
+          </div>
+          <pre id="code-claude"><span class="c-cmd">claude mcp add</span> moodle <span class="c-dim">--scope user --</span> uvx <span class="c-dim">--from</span> <span class="c-url">git+https://github.com/MochoPlayer/moodle-mcp</span> moodle-mcp</pre>
+        </div>
+      </div>
+
+      <!-- Tab 3: Codex -->
+      <div class="panel" role="tabpanel" id="p-codex" aria-labelledby="t-codex" hidden>
+        <div class="panel-intro"><p>Ejecuta este comando en tu terminal. Después, pide a Codex: <strong>«conecta mi Moodle»</strong>.</p></div>
+        <div class="code">
+          <div class="code-head"><span class="fname">terminal</span>
+            <button class="copy" type="button" data-copy-from="code-codex"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button>
+          </div>
+          <pre id="code-codex"><span class="c-cmd">codex mcp add</span> moodle <span class="c-dim">--</span> uvx <span class="c-dim">--from</span> <span class="c-url">git+https://github.com/MochoPlayer/moodle-mcp</span> moodle-mcp</pre>
+        </div>
+        <p class="code-label" style="margin-top:24px">Tiempos de espera más amplios <span class="opt">Opcional</span></p>
+        <div class="code">
+          <div class="code-head"><span class="fname">~/.codex/config.toml</span>
+            <button class="copy" type="button" data-copy-from="code-toml"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button>
+          </div>
+          <pre id="code-toml"><span class="c-dim">[mcp_servers.moodle]</span>
+<span class="c-key">startup_timeout_sec</span> = <span class="c-str">60</span>
+<span class="c-key">tool_timeout_sec</span> = <span class="c-str">300</span></pre>
+        </div>
+        <p class="hint">Útil si el primer arranque de <code>uvx</code> o el login tardan más de lo normal.</p>
+      </div>
+
+      <!-- Tab 4: Claude Desktop -->
+      <div class="panel" role="tabpanel" id="p-desktop" aria-labelledby="t-desktop" hidden>
+        <div class="panel-intro"><p>Añade este bloque a <strong>claude_desktop_config.json</strong> (Ajustes → Desarrollador → Editar configuración) y reinicia Claude Desktop.</p></div>
+        <div class="code">
+          <div class="code-head"><span class="fname">claude_desktop_config.json</span>
+            <button class="copy" type="button" data-copy-from="code-desktop"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button>
+          </div>
+          <pre class="nowrap" id="code-desktop">{
+  <span class="c-key">"mcpServers"</span>: {
+    <span class="c-key">"moodle"</span>: {
+      <span class="c-key">"command"</span>: <span class="c-str">"uvx"</span>,
+      <span class="c-key">"args"</span>: [
+        <span class="c-str">"--from"</span>,
+        <span class="c-str">"git+https://github.com/MochoPlayer/moodle-mcp"</span>,
+        <span class="c-str">"moodle-mcp"</span>
+      ]
+    }
+  }
+}</pre>
+        </div>
+        <p class="hint"><span>Windows: <code>%APPDATA%\Claude\claude_desktop_config.json</code></span><span>macOS: <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></span></p>
+      </div>
+    </div>
+
+    <ol class="steps">
+      <li class="step"><span class="step-n">1</span><div><b>Pega el prompt o comando</b><span>En Claude Code, Codex o Claude Desktop.</span></div></li>
+      <li class="step"><span class="step-n">2</span><div><b>Inicia sesión en el SSO oficial UPM</b><span>Se abre una ventana de Chrome; tú solo entras.</span></div></li>
+      <li class="step"><span class="step-n">3</span><div><b>Habla con Moodle en lenguaje natural</b><span>«¿Qué tengo pendiente esta semana?»</span></div></li>
+    </ol>
+    <div class="reqs">
+      <span><svg aria-hidden="true"><use href="#i-chrome"/></svg>Requisitos: Google Chrome o Microsoft Edge</span>
+      <span><svg aria-hidden="true"><use href="#i-terminal"/></svg><code>uv</code> / Python 3.12+ (el prompt automático instala <code>uv</code> por ti)</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CAPABILITIES ================= -->
+<section class="section" id="que-hace" aria-labelledby="feat-title">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Qué hace</div>
+      <h2 id="feat-title">Lo que haces en Moodle cada semana, en una frase.</h2>
+      <p class="sub">Tres tareas que antes te costaban diez clics por asignatura. Ahora se las pides a tu IA.</p>
+    </div>
+    <div class="features">
+      <article class="feat">
+        <div class="ficon-lg"><svg aria-hidden="true"><use href="#i-download"/></svg></div>
+        <h3>Descargar apuntes</h3>
+        <p>Descarga incremental por asignatura: solo baja archivos nuevos o modificados.</p>
+        <div class="feat-k">Prompt ejemplo</div>
+        <button class="ex" type="button" data-copy-text="Descarga los apuntes nuevos de esta semana"><span class="q">«Descarga los apuntes nuevos de esta semana»</span><span class="act"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></span></button>
+      </article>
+      <article class="feat">
+        <div class="ficon-lg"><svg aria-hidden="true"><use href="#i-calendar"/></svg></div>
+        <h3>Ver y realizar tus entregas</h3>
+        <p>Todas tus fechas límite en un vistazo y subida de PDFs en Talleres siempre con tu confirmación.</p>
+        <div class="feat-k">Prompt ejemplo</div>
+        <button class="ex" type="button" data-copy-text="¿Qué entregas tengo antes del domingo?"><span class="q">«¿Qué entregas tengo antes del domingo?»</span><span class="act"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></span></button>
+      </article>
+      <article class="feat">
+        <div class="ficon-lg"><svg aria-hidden="true"><use href="#i-grade"/></svg></div>
+        <h3>Consultar calificaciones</h3>
+        <p>Notas, rangos, porcentajes y feedback en solo lectura, sin navegar curso por curso.</p>
+        <div class="feat-k">Prompt ejemplo</div>
+        <button class="ex" type="button" data-copy-text="Saca todas mis notas actualizadas"><span class="q">«Saca todas mis notas actualizadas»</span><span class="act"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></span></button>
+      </article>
+    </div>
+    <div class="more">
+      <span class="more-plus" aria-hidden="true">+</span>
+      <p>temarios completos, revisión entre pares (P2P) anonimizada <span>y mucho más.</span></p>
+      <div class="chips" aria-label="Herramientas extra">
+        <span>get_course_contents</span><span>workshop_peer_reviews</span><span>moodle_status</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECURITY ================= -->
+<section class="section alt" id="seguridad" aria-labelledby="sec-title">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Seguridad y arquitectura</div>
+      <h2 id="sec-title">Tu cuenta UPM no sale de tu ordenador.</h2>
+      <p class="sub">Sin servidores propios, sin contraseñas guardadas, sin acciones a tus espaldas.</p>
+    </div>
+    <div class="sec-grid">
+      <article class="sec">
+        <div class="sec-ic"><svg aria-hidden="true"><use href="#i-laptop"/></svg></div>
+        <div><h3>100 % local, cero servidores propios</h3>
+        <p>Tu token UPM nunca sale de tu ordenador ni pasa por terceros: se guarda en el llavero nativo (Windows Credential Manager, macOS Keychain o Secret Service).</p></div>
+      </article>
+      <article class="sec">
+        <div class="sec-ic"><svg aria-hidden="true"><use href="#i-key"/></svg></div>
+        <div><h3>Login SSO sin copiar tokens</h3>
+        <p>Abre un perfil aislado de Chrome hacia el login oficial de la UPM, intercepta <code>moodlemobile://token=...</code> en local por DevTools y valida su firma MD5.</p></div>
+      </article>
+      <article class="sec">
+        <div class="sec-ic"><svg aria-hidden="true"><use href="#i-shield"/></svg></div>
+        <div><h3>Límites deliberados de seguridad</h3>
+        <p>No hace exámenes ni cuestionarios, no califica a compañeros en P2P y bloquea cualquier envío sin confirmación explícita (<code>confirm=true</code>).</p></div>
+      </article>
+      <article class="sec">
+        <div class="sec-ic"><svg aria-hidden="true"><use href="#i-flask"/></svg></div>
+        <div><h3>Probado con Moodle simulado</h3>
+        <p>Suite automatizada con <code>FakeMoodle</code> (50+ tests unitarios y del flujo de login) y soporte multicliente: Claude Code, Claude Desktop, Codex y T3 Code.</p></div>
+      </article>
+    </div>
+
+    <div class="flow" aria-label="Cómo funciona el login">
+      <div class="flow-t">Cómo funciona el login</div>
+      <ol>
+        <li class="local"><b>Tu agente</b>Llama a <code>moodle_login</code> en tu PC.</li>
+        <li class="local"><b>Chrome aislado</b>Perfil propio, puerto DevTools en 127.0.0.1.</li>
+        <li><b>SSO oficial UPM</b>Inicias sesión como siempre.</li>
+        <li class="local"><b>Token interceptado</b>Se valida la firma MD5 en local.</li>
+        <li class="local"><b>Llavero del sistema</b>Nunca en archivos ni logs.</li>
+      </ol>
+    </div>
+
+    <div class="note">
+      <span class="note-ic"><svg aria-hidden="true"><use href="#i-info"/></svg></span>
+      <p><strong>¿Y ChatGPT web?</strong> ChatGPT en el navegador exige servidores MCP remotos, lo que obligaría a alojar tus credenciales en un servidor externo. Por privacidad, Moodle MCP corre 100 % en local con Claude y OpenAI Codex.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FINAL CTA ================= -->
+<section class="final" aria-labelledby="final-title">
+  <div class="wrap">
+    <div class="final-card">
+      <div>
+        <h2 id="final-title">Deja de pelearte con Moodle.</h2>
+        <p>Copia el prompt, pégalo en tu agente y en 30 segundos estás dentro.</p>
+      </div>
+      <div class="cta-row">
+        <button class="btn btn-white" type="button" data-copy-from="code-prompt" data-done-label="Prompt copiado"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar prompt</span></button>
+        <a class="btn btn-outline-w" href="https://github.com/MochoPlayer/moodle-mcp" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <div class="who"><b>Mario Castro</b><span>Estudiante de Máster en Ingeniería Industrial (ETSII · UPM)</span></div>
+    <nav class="flinks" aria-label="Enlaces del autor">
+      <a href="https://github.com/MochoPlayer/moodle-mcp" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+      <a href="https://www.linkedin.com/in/mario-castro-uc3m/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-linkedin"/></svg>LinkedIn</a>
+    </nav>
+    <p class="legal">Proyecto independiente y open source. No está afiliado a Moodle ni a la Universidad Politécnica de Madrid.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><svg aria-hidden="true"><use href="#i-check"/></svg><span id="toast-text">Copiado</span></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Clipboard ---------- */
+  function fallbackCopy(text){
+    var ta=document.createElement("textarea");
+    ta.value=text;ta.setAttribute("readonly","");
+    ta.style.position="fixed";ta.style.top="-1000px";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    var ok=false;try{ok=document.execCommand("copy");}catch(e){ok=false;}
+    document.body.removeChild(ta);return ok;
+  }
+  function copyText(text){
+    if(navigator.clipboard&&window.isSecureContext){
+      return navigator.clipboard.writeText(text).then(function(){return true;},function(){return fallbackCopy(text);});
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  var toast=document.getElementById("toast"),toastText=document.getElementById("toast-text"),toastTimer;
+  function showToast(msg){
+    toastText.textContent=msg;toast.classList.add("show");
+    clearTimeout(toastTimer);toastTimer=setTimeout(function(){toast.classList.remove("show");},2200);
+  }
+
+  var CHECK='<svg aria-hidden="true"><use href="#i-check"/></svg>';
+  function markDone(btn,label){
+    var span=btn.querySelector(".act span")||btn.querySelector("span:last-child")||btn;
+    if(!btn.dataset.orig){btn.dataset.orig=span.textContent;}
+    var icon=btn.querySelector(".act svg use")||btn.querySelector("svg use");
+    span.textContent=label;
+    if(icon){icon.setAttribute("href","#i-check");}
+    btn.classList.add("is-done");
+    clearTimeout(btn._t);
+    btn._t=setTimeout(function(){
+      span.textContent=btn.dataset.orig;
+      if(icon){icon.setAttribute("href","#i-copy");}
+      btn.classList.remove("is-done");
+    },2000);
+  }
+
+  document.addEventListener("click",function(e){
+    var btn=e.target.closest("[data-copy-from],[data-copy-text]");
+    if(!btn)return;
+    var text=btn.dataset.copyText;
+    if(!text){var src=document.getElementById(btn.dataset.copyFrom);text=src?src.textContent:"";}
+    copyText(text).then(function(ok){
+      if(btn.classList.contains("ex")){
+        markDone(btn,ok?"✓ Copiado":"Selecciona y copia");
+        if(ok)showToast("Prompt copiado. Pégalo en tu chat de IA.");
+      }else if(btn.classList.contains("copy")){
+        markDone(btn,ok?"✓ Copiado":"Error");
+      }else{
+        markDone(btn,ok?"✓ "+(btn.dataset.doneLabel||"Copiado"):"No se pudo copiar");
+        if(ok&&btn.id==="hero-copy"){
+          var note=document.getElementById("hero-note");
+          note.innerHTML="<strong>✓ Copiado.</strong> Ahora pégalo en Claude Code o Codex y pulsa Enter.";
+        }
+        if(ok)showToast("Prompt de instalación copiado");
+      }
+    });
+  });
+
+  /* ---------- Tabs (WAI-ARIA) ---------- */
+  function setupTabs(list){
+    var tabs=Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+    function select(tab,focus){
+      tabs.forEach(function(t){
+        var on=t===tab;
+        t.setAttribute("aria-selected",on?"true":"false");
+        t.tabIndex=on?0:-1;
+        var p=document.getElementById(t.getAttribute("aria-controls"));
+        if(p)p.hidden=!on;
+      });
+      if(focus)tab.focus();
+    }
+    tabs.forEach(function(t,i){
+      t.addEventListener("click",function(){select(t,false);});
+      t.addEventListener("keydown",function(e){
+        var n=null;
+        if(e.key==="ArrowRight")n=tabs[(i+1)%tabs.length];
+        else if(e.key==="ArrowLeft")n=tabs[(i-1+tabs.length)%tabs.length];
+        else if(e.key==="Home")n=tabs[0];
+        else if(e.key==="End")n=tabs[tabs.length-1];
+        if(n){e.preventDefault();select(n,true);}
+      });
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[role="tablist"]'),setupTabs);
+
+  /* ---------- Client switch (Claude / Codex) ---------- */
+  var chat=document.getElementById("chat"),title=document.getElementById("chat-title");
+  var names={claude:"Claude Code",codex:"Codex"};
+  Array.prototype.forEach.call(chat.querySelectorAll(".client-switch button"),function(b){
+    b.addEventListener("click",function(){
+      var c=b.dataset.client;
+      chat.dataset.client=c;
+      Array.prototype.forEach.call(chat.querySelectorAll(".client-switch button"),function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});
+      title.textContent=names[c]+" · moodle conectado";
+    });
+  });
+})();
+</script>
+</body>
+</html>

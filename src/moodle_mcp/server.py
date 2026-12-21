@@ -42,7 +42,7 @@ def moodle_login(wait_seconds: int = 240) -> str:
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False))
 def moodle_logout() -> str:
-    """Remove the stored Moodle token from Windows Credential Manager."""
+    """Remove the stored Moodle token from the system keychain."""
     return _safe(core.logout)
 
 
@@ -56,8 +56,8 @@ def moodle_setup_questions() -> str:
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def moodle_setup_apply(course_ids: list[int] | None = None, master_dir: str | None = None,
                        unmatched: str | None = None) -> str:
-    """Save the setup answers. course_ids: courses to download. master_dir: the Master folder.
-    unmatched: 'random' (Master/Random/Moodle/<course>) or 'skip'."""
+    """Save the setup answers. course_ids: courses to download. master_dir: base download folder.
+    unmatched: 'random' or 'skip' (only used when moodle-watch.yaml exists)."""
     return _safe(core.setup_apply, course_ids, master_dir, unmatched)
 
 
@@ -81,7 +81,7 @@ def get_course_contents(course: str) -> str:
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=True))
 def download(course: str = "all", only_new: bool = True) -> str:
-    """Download course files into Master/<subject folder>/Moodle/. course: id, name part, or 'all'
+    """Download course files into the configured download folder. course: id, name part, or 'all'
     (the courses chosen in setup). only_new=True skips files already downloaded and unchanged."""
     return _safe(core.download, course, only_new)
 

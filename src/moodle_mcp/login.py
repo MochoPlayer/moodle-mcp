@@ -19,6 +19,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
@@ -46,21 +47,32 @@ def find_browser() -> str:
     env = os.environ.get("MOODLE_MCP_BROWSER")
     if env and Path(env).exists():
         return env
-    cands = [
-        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Google/Chrome/Application/chrome.exe",
-        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Google/Chrome/Application/chrome.exe",
-        Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/Application/chrome.exe",
-        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Microsoft/Edge/Application/msedge.exe",
-        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Microsoft/Edge/Application/msedge.exe",
-    ]
+    cands: list[Path] = []
+    if os.name == "nt":
+        cands = [
+            Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Google/Chrome/Application/chrome.exe",
+            Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Google/Chrome/Application/chrome.exe",
+            Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/Application/chrome.exe",
+            Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Microsoft/Edge/Application/msedge.exe",
+            Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Microsoft/Edge/Application/msedge.exe",
+        ]
+    elif sys.platform == "darwin":
+        cands = [
+            Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+            Path.home() / "Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
+            Path("/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"),
+            Path("/Applications/Chromium.app/Contents/MacOS/Chromium"),
+        ]
     for c in cands:
         if c.exists():
             return str(c)
-    for name in ("chrome", "google-chrome", "chromium", "msedge"):
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge", "brave-browser"):
         p = shutil.which(name)
         if p:
             return p
-    raise MoodleError("No Chrome or Edge browser found.", "install Google Chrome, then run moodle_login again.")
+    raise MoodleError("No Chrome, Chromium, or Edge browser found.",
+                      "install Google Chrome (or set MOODLE_MCP_BROWSER), then run moodle_login again.")
 
 
 def launch_url(base_url: str, passport: str) -> str:
@@ -159,12 +171,13 @@ def _start_browser(profile: Path, browser: str) -> str:
             return f"ws://127.0.0.1:{port}{path}"
         except Exception:
             port_file.unlink(missing_ok=True)
+    extra = {"creationflags": NO_WINDOW} if os.name == "nt" else {}
     subprocess.Popen(
         [browser, "--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1",
          f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
          "--new-window", "about:blank"],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        creationflags=NO_WINDOW,
+        **extra,
     )
     end = time.time() + 20
     while time.time() < end:

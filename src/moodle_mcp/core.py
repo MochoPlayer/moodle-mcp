@@ -115,10 +115,10 @@ def setup_questions() -> dict:
     courses = _known_courses(s)
     selected = set(s.course_ids) if s.setup_done else {c["id"] for c in courses if c["in_yaml"]}
     return {
-        "how_to_ask": ("Ask the owner these questions (AskUserQuestion, recommended option first), then call "
-                       "moodle_setup_apply with the answers."),
+        "how_to_ask": ("Ask the owner these questions (use your client's question tool if available, recommended "
+                       "option first), then call moodle_setup_apply with the answers."),
         "questions": [
-            {"key": "course_ids", "question": "Which Moodle courses should Claude download?",
+            {"key": "course_ids", "question": "Which Moodle courses should be downloaded?",
              "multi_select": True,
              "options": [{"value": c["id"], "label": c["name"], "subject": c["subject"],
                           "recommended": c["id"] in selected} for c in courses],
@@ -210,7 +210,7 @@ def download(course: str | int = "all", only_new: bool = True) -> dict:
     c = client(s)
     if str(course).strip().lower() == "all":
         if not s.setup_done:
-            raise MoodleError("Setup is not done, so Claude does not know which courses to download.",
+            raise MoodleError("Setup is not done, so no courses are selected to download yet.",
                               "run moodle_setup_questions (or moodle_open_setup_page) first.")
         wanted = set(s.course_ids)
         targets = [co for co in c.courses() if int(co["id"]) in wanted]

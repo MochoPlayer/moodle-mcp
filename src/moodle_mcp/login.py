@@ -39,7 +39,7 @@ DONE_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title
 align-items:center;justify-content:center;height:100vh;margin:0}div{background:#fff;padding:32px 40px;
 border-radius:12px;box-shadow:0 2px 12px #0001;max-width:420px}h1{font-size:20px;margin:0 0 8px}
 p{margin:0;color:#4a5263}</style></head><body><div><h1>Login done</h1>
-<p>Claude has the Moodle access now. This window closes by itself.</p></div></body></html>"""
+<p>Moodle MCP has access now. This window closes by itself.</p></div></body></html>"""
 
 
 def find_browser() -> str:

@@ -186,6 +186,44 @@ def test_mcp_tools_listed_and_errors_are_plain(env):
     assert "moodle_login" in json.dumps(res, default=str)
 
 
+def test_client_agnostic_messages(env):
+    from importlib import resources
+    from moodle_mcp.server import INSTRUCTIONS
+
+    logged_in(env)
+    q = core.setup_questions()
+    with pytest.raises(MoodleError) as dl_err:
+        core.download("all")
+    setup_html = resources.files("moodle_mcp").joinpath("setup.html").read_text(encoding="utf-8")
+
+    blobs = [
+        INSTRUCTIONS,
+        q["how_to_ask"],
+        *(item["question"] for item in q["questions"]),
+        dl_err.value.message,
+        dl_err.value.next_step,
+        login.DONE_PAGE,
+        setup_html,
+    ]
+    for text in blobs:
+        assert "claude" not in text.lower(), f"Client-specific reference in: {text}"
+        assert "askuserquestion" not in text.lower(), f"Client-specific tool in: {text}"
+
+
+def test_mcp_tool_annotations():
+    from moodle_mcp.server import mcp
+
+    tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
+    read_only = {
+        "moodle_status", "moodle_setup_questions", "list_courses", "get_course_contents",
+        "list_assignments", "get_grades", "list_forums", "list_forum_discussions",
+        "get_forum_discussion", "workshop_submission_status", "workshop_peer_reviews",
+    }
+    for name, tool in tools.items():
+        assert tool.annotations is not None, f"{name} is missing ToolAnnotations"
+        assert tool.annotations.read_only_hint is (name in read_only), f"Wrong read_only_hint on {name}"
+
+
 # --- setup page -------------------------------------------------------------------
 def test_setup_page_save(env):
     logged_in(env)

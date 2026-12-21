@@ -1,8 +1,9 @@
 # moodle-mcp
 
-MCP server for UPM Moodle (`https://moodle.upm.es/titulaciones/oficiales`). Claude uses it to log in,
-list courses and their contents, download files (only new ones on the next run) and list assignments
-with due dates. The owner never types a command: Claude starts the login and asks the setup questions.
+MCP server for UPM Moodle (`https://moodle.upm.es/titulaciones/oficiales`), compatible with OpenAI Codex,
+Claude Code, T3 Code, and other MCP clients. An agent uses it to log in, list courses and their contents,
+download files (only new ones on the next run), list assignments with due dates, read grades and forums,
+and work with Workshops. The owner never types a command: the agent starts the login and asks the setup questions.
 
 ## Tools
 
@@ -66,5 +67,32 @@ No registry change and no copy and paste:
 ```
 uv sync
 uv run pytest            # fake Moodle; one test drives real Chrome against a fake launch page
+```
+
+### Claude Code
+
+```
 claude mcp add moodle --scope user -- uv run --quiet --directory C:\Users\mcast\moodle-mcp moodle-mcp
 ```
+
+### OpenAI Codex
+
+Register globally in `~/.codex/config.toml`:
+
+```
+codex mcp add moodle -- uv run --quiet --directory C:\Users\mcast\moodle-mcp moodle-mcp
+```
+
+If cold-starting `uv` or waiting for `moodle_login` / `download` needs longer timeouts, set
+`startup_timeout_sec = 60` and `tool_timeout_sec = 300` under `[mcp_servers.moodle]` in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.moodle]
+command = "uv"
+args = ["run", "--quiet", "--directory", "C:\\Users\\mcast\\moodle-mcp", "moodle-mcp"]
+startup_timeout_sec = 60
+tool_timeout_sec = 300
+```
+
+Verify registration with `codex mcp list` or `codex mcp get moodle`. If you use workspace profiles
+(`codex -p <profile>`), include the same `[mcp_servers.moodle]` block in that profile's TOML file.
